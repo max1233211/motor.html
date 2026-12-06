@@ -1,0 +1,1019 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Модель електродвигуна</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Rubik:wght@400;500;600&display=swap">
+<style>
+/* Layout: one long page, alternating light and ink bands, wide hero with a motor cross-section */
+:root{
+  --bg:#F2F5F9; --surface:#E4EAF2; --fg:#101B2D; --muted:#4A5568;
+  --accent:#A64F00; --accent2:#0F7C8A; --band:#101B2D; --band-fg:#F2F5F9; --band-muted:#B9C4D6; --band-accent:#F2A03D; --band-surface:#1B2A44; --line:#C9D3E0;
+  --display:'Rubik',Arial,sans-serif; --text:'Inter',Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0B1322; --surface:#16233A; --fg:#E8EEF7; --muted:#9FB0C8; --accent:#F2A03D; --accent2:#4FB3BF; --band:#060C17; --band-surface:#101C31; --line:#26344D; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0B1322; --surface:#16233A; --fg:#E8EEF7; --muted:#9FB0C8; --accent:#F2A03D; --accent2:#4FB3BF; --band:#060C17; --band-surface:#101C31; --line:#26344D; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--text);font-size:18px;line-height:1.6}
+h1,h2,h3{font-family:var(--display);line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(2.4rem,6vw,4.6rem);font-weight:600}
+h2{font-size:clamp(1.8rem,4vw,2.8rem);font-weight:600}
+h3{font-size:1.35rem;font-weight:600}
+p{margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:72px}
+.eyebrow{font-size:.85rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+.lead{color:var(--muted);max-width:62ch;margin-top:16px}
+
+.top{display:flex;gap:8px 24px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding-block:18px;font-size:.95rem}
+.top strong{font-family:var(--display);font-weight:600}
+.top nav{display:flex;gap:6px 20px;flex-wrap:wrap}
+.top a{color:var(--muted);text-decoration:none}
+.top a:hover,.top a:focus-visible{color:var(--accent);text-decoration:underline}
+
+.hero{background:var(--band);color:var(--band-fg);margin-top:calc(-1 * env(safe-area-inset-top,0px))}
+.hero .wrap{padding-top:calc(env(safe-area-inset-top,0px) + 56px);display:grid;grid-template-columns:1.2fr 1fr;gap:48px;align-items:center}
+.hero .eyebrow{color:var(--band-accent)}
+.hero p.sub{color:var(--band-muted);font-size:1.25rem;margin-top:24px;max-width:36ch}
+.hero .bar{width:96px;height:6px;background:var(--band-accent);margin-top:28px}
+.hero svg{width:100%;height:auto;max-width:440px;justify-self:center}
+.motor-body{fill:var(--band-surface);stroke:var(--band-accent);stroke-width:4}
+.coil-a{fill:#F2A03D}.coil-b{fill:#4FB3BF}
+.motor-gap{fill:var(--band)}
+.rotor{fill:#2B3F63;stroke:#4FB3BF;stroke-width:3}
+.rotor-ln{stroke:#4FB3BF;stroke-width:5}
+.spin{transform-origin:200px 200px;animation:spin 24s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+
+.grid{display:grid;gap:20px;margin-top:36px}
+.g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.card{background:var(--surface);border-radius:12px;padding:26px;min-width:0}
+.card .lbl{font-size:.85rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+.formula{font-family:var(--display);font-size:clamp(1.4rem,3vw,1.9rem);font-weight:500;margin-bottom:12px;overflow-wrap:anywhere}
+.card p.d{color:var(--muted);font-size:1rem}
+ul.tasks{margin:12px 0 0;padding-left:1.2em;display:grid;gap:10px}
+
+.tablewrap{overflow-x:auto;margin-top:36px;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:1rem}
+th,td{text-align:left;padding:14px 18px;vertical-align:top}
+th{font-family:var(--display);font-weight:600;background:var(--surface)}
+tbody tr+tr td{border-top:1px solid var(--line)}
+td.sym{font-family:var(--display);font-weight:500}
+
+.band{background:var(--band);color:var(--band-fg)}
+.band .eyebrow{color:var(--band-accent)}
+.band .lead{color:var(--band-muted)}
+.band .card{background:var(--band-surface)}
+.band .card .lbl{color:var(--band-accent)}
+.band .card p.d{color:var(--band-muted)}
+.band .formula{color:var(--band-accent)}
+
+ol.steps{list-style:none;counter-reset:s;margin:36px 0 0;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+ol.steps li{counter-increment:s;background:var(--band-surface);border-radius:12px;padding:22px}
+ol.steps li::before{content:counter(s,decimal-leading-zero);display:block;font-family:var(--display);font-size:2rem;font-weight:600;color:var(--band-accent);margin-bottom:8px}
+ol.steps h3{font-size:1.2rem;margin-bottom:8px}
+ol.steps p{color:var(--band-muted);font-size:.98rem}
+
+.legend{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:1rem}
+.legend b{font-family:var(--display);font-weight:500;color:var(--accent)}
+.model{display:grid;grid-template-columns:3fr 2fr;gap:20px;margin-top:36px;align-items:start}
+.model .stack{display:grid;gap:20px;min-width:0}
+
+.rows{display:grid;gap:16px;margin-top:36px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px 32px;background:var(--surface);border-radius:12px;padding:24px 26px}
+.row p{color:var(--muted)}
+
+.finish{background:var(--accent2);color:#07131A}
+.finish .eyebrow{color:#07131A}
+.finish ol{margin:28px 0 0;padding-left:1.3em;display:grid;gap:12px;font-size:1.2rem;max-width:60ch}
+.finish .thanks{font-family:var(--display);font-size:1.6rem;font-weight:600;margin-top:36px}
+footer{color:var(--muted);font-size:.9rem}
+
+@media (max-width:760px){
+  .hero .wrap{grid-template-columns:1fr}
+  .model{grid-template-columns:1fr}
+  .row{grid-template-columns:1fr}
+}
+a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+
+:root{--on-accent:#FFFFFF}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--on-accent:#101B2D}}
+:root[data-theme="dark"]{--on-accent:#101B2D}
+
+.cta{display:inline-block;margin-top:28px;background:var(--band-accent);color:#101B2D;font-weight:600;padding:12px 24px;border-radius:999px;text-decoration:none}
+.cta:hover{filter:brightness(1.08)}
+
+.stand{--s-bg:var(--surface);--s-fg:var(--fg);--s-muted:var(--muted);--s-line:var(--line);--s-a:var(--accent);--s-b:var(--accent2);--s-on:var(--on-accent);
+  background:var(--s-bg);color:var(--s-fg);border-radius:16px;padding:clamp(18px,3vw,32px);margin-top:36px;display:grid;gap:22px;min-width:0}
+.band .stand{--s-bg:var(--band-surface);--s-fg:var(--band-fg);--s-muted:var(--band-muted);--s-line:#3A4B69;--s-a:var(--band-accent);--s-b:#4FB3BF;--s-on:#101B2D}
+.stand h3{font-size:1.5rem}
+.stand .tag{font-size:.8rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--s-a);margin-bottom:6px}
+.stand .how{color:var(--s-muted);font-size:1rem;max-width:72ch;margin-top:8px}
+.stand-body{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;align-items:start}
+.ctl,.viz{display:grid;gap:16px;min-width:0}
+.ctl label{display:grid;gap:6px;font-size:1rem}
+.lh{display:flex;justify-content:space-between;gap:12px}
+.ctl output{font-family:var(--display);font-weight:500;color:var(--s-a);white-space:nowrap;font-variant-numeric:tabular-nums}
+.stand input[type=range]{width:100%;accent-color:var(--s-a);height:28px;margin:0}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn{font:inherit;font-weight:600;padding:11px 20px;border-radius:999px;border:1px solid transparent;background:var(--s-a);color:var(--s-on);cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--s-fg);border-color:var(--s-line)}
+.btn:focus-visible,.opt:focus-visible,.stand input:focus-visible{outline:3px solid var(--s-a);outline-offset:3px}
+.readouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;flex:1;min-width:200px}
+.ro{border:1px solid var(--s-line);border-radius:10px;padding:10px 12px;min-width:0}
+.ro span{display:block;font-size:.8rem;line-height:1.3;color:var(--s-muted)}
+.ro b{display:block;font-family:var(--display);font-size:1.3rem;font-weight:500;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.viz-row{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.mini{width:130px;height:130px;flex:none}
+.note{border:1px dashed var(--s-line);border-radius:10px;padding:12px 14px;font-size:1rem;color:var(--s-fg)}
+.plot{width:100%;aspect-ratio:8/5;display:block}
+.viz svg{width:100%;height:auto;max-width:480px}
+.svg-pole{font:600 28px var(--display);fill:#fff;text-anchor:middle}
+.svg-t{font:500 15px var(--text);fill:var(--s-muted)}
+
+.q{display:grid;gap:10px;padding-block:18px;border-top:1px solid var(--s-line)}
+.q:first-child{border-top:0;padding-top:0}
+.qt{font-family:var(--display);font-size:1.15rem;font-weight:500}
+.opts{display:grid;gap:8px}
+.opt{font:inherit;text-align:left;padding:12px 14px;border-radius:10px;border:1px solid var(--s-line);background:transparent;color:var(--s-fg);cursor:pointer}
+.opt:hover{border-color:var(--s-a)}
+.opt.ok{border-color:#2E9E5B;background:rgba(46,158,91,.18)}
+.opt.bad{border-color:#D64545;background:rgba(214,69,69,.16)}
+.fb{font-size:1rem;color:var(--s-muted);min-height:1.2em}
+.qs{font-family:var(--display);font-weight:500;border-top:1px solid var(--s-line);padding-top:16px}
+@media (max-width:860px){.stand-body{grid-template-columns:1fr}}
+
+.guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.guide>div{border:1px solid var(--s-line);border-radius:10px;padding:12px 14px;font-size:.98rem;min-width:0}
+.guide b{display:block;font-family:var(--display);font-weight:500;color:var(--s-a);margin-bottom:6px}
+.guide ol{margin:0;padding-left:1.2em;display:grid;gap:4px}
+.guide p{margin:0}
+.ebar{display:flex;height:44px;border-radius:10px;overflow:hidden;border:1px solid var(--s-line)}
+.ebar span{display:block;height:100%;min-width:0;transition:width .25s}
+@media (prefers-reduced-motion:reduce){.ebar span{transition:none}}
+.leg{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.leg li{display:grid;grid-template-columns:18px 1fr auto;gap:10px;align-items:center;font-size:1rem}
+.leg i{width:18px;height:18px;border-radius:4px;display:block}
+.leg b{font-family:var(--display);font-weight:500;font-variant-numeric:tabular-nums;text-align:right}
+.ro.good{border-color:#2E9E5B;background:rgba(46,158,91,.16)}
+.ro.bad{border-color:#D64545;background:rgba(214,69,69,.14)}
+.ro b.sm{font-size:1.05rem}
+</style>
+
+<header class="wrap top">
+  <strong>Модель електродвигуна</strong>
+  <nav aria-label="Розділи">
+    <a href="#goals">Мета</a><a href="#principle">Принцип дії</a><a href="#lab">Стенди</a><a href="#model">Модель</a><a href="#test">Випробування</a><a href="#quiz">Тест</a>
+  </nav>
+</header>
+
+<section class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">Проєкт з фізики · 11 клас</p>
+      <h1>Розробка моделі електродвигуна</h1>
+      <div class="bar"></div>
+      <p class="sub">Теорія, математична модель і вісім стендів, які можна крутити руками.</p>
+      <a class="cta" href="#lab">Перейти до стендів</a>
+    </div>
+    <svg viewBox="0 0 400 400" role="img" aria-label="Схематичний переріз електродвигуна: статор з обмотками та ротор на валу">
+      <circle class="motor-body" cx="200" cy="200" r="190"/>
+      <circle class="coil-a" cx="348" cy="200" r="24"/>
+      <circle class="coil-b" cx="274" cy="328" r="24"/>
+      <circle class="coil-a" cx="126" cy="328" r="24"/>
+      <circle class="coil-b" cx="52" cy="200" r="24"/>
+      <circle class="coil-a" cx="126" cy="72" r="24"/>
+      <circle class="coil-b" cx="274" cy="72" r="24"/>
+      <circle class="motor-gap" cx="200" cy="200" r="108"/>
+      <g class="spin">
+        <circle class="rotor" cx="200" cy="200" r="88"/>
+        <line class="rotor-ln" x1="200" y1="112" x2="200" y2="288"/>
+        <line class="rotor-ln" x1="112" y1="200" x2="288" y2="200"/>
+        <circle cx="200" cy="200" r="22" fill="#F2A03D"/>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<section id="goals">
+  <div class="wrap">
+    <p class="eyebrow">Мета</p>
+    <h2>Мета та задачі проєкту</h2>
+    <p class="lead">Проєкт для учнів 11 класу. Усе, що розказано в тексті, можна перевірити на інтерактивних стендах: рухай повзунки та дивись, що станеться.</p>
+    <div class="grid g2">
+      <div class="card">
+        <h3>Мета</h3>
+        <p class="d" style="margin-top:12px">Створити модель електродвигуна, яка передбачає його поведінку ще до виготовлення прототипу: момент, швидкість, струм і нагрів.</p>
+      </div>
+      <div class="card">
+        <h3>Задачі</h3>
+        <ul class="tasks">
+          <li>Визначити вимоги: потужність, момент, швидкість, напруга живлення</li>
+          <li>Обрати тип двигуна та схему керування</li>
+          <li>Скласти математичну модель і знайти її параметри</li>
+          <li>Змоделювати, перевірити на прототипі й уточнити</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="principle">
+  <div class="wrap">
+    <p class="eyebrow">Принцип дії</p>
+    <h2>Від електрики до руху</h2>
+    <div class="grid g3">
+      <div class="card"><p class="lbl">Сила Ампера</p><p class="formula">F = B · I · l</p><p class="d">Провідник зі струмом у магнітному полі зазнає сили. Саме вона створює обертальний момент.</p></div>
+      <div class="card"><p class="lbl">Закон Фарадея</p><p class="formula">e = −dΦ/dt</p><p class="d">Рух провідника в полі наводить ЕРС, що протидіє живленню. Це зворотна ЕРС двигуна.</p></div>
+      <div class="card"><p class="lbl">Баланс енергії</p><p class="formula">η = Pмех / Pел</p><p class="d">Частина електричної потужності йде у втрати: мідь обмоток, сталь магнітопроводу, тертя.</p></div>
+    </div>
+
+    <div class="stand" id="stand-ampere">
+      <div>
+        <p class="tag">Стенд 1</p>
+        <h3>Сила Ампера: як струм створює рух</h3>
+        <p class="how">Провідник зі струмом лежить між полюсами магніта (вид з торця). Рухай повзунки й дивись, як змінюється сила, що штовхає провідник.</p>
+      </div>
+      <div class="stand-body">
+        <div class="ctl">
+          <label for="a-B"><span class="lh"><span>Магнітна індукція B</span><output id="a-Bo" for="a-B"></output></span><input id="a-B" type="range" min="0.1" max="1" step="0.05" value="0.5"></label>
+          <label for="a-I"><span class="lh"><span>Сила струму I</span><output id="a-Io" for="a-I"></output></span><input id="a-I" type="range" min="0" max="10" step="0.5" value="4"></label>
+          <label for="a-L"><span class="lh"><span>Довжина провідника L</span><output id="a-Lo" for="a-L"></output></span><input id="a-L" type="range" min="0.05" max="0.5" step="0.05" value="0.2"></label>
+          <div class="btns"><button class="btn" id="a-flip" type="button" aria-pressed="false">Змінити напрямок струму</button></div>
+          <div class="readouts">
+            <div class="ro"><span>Сила F = B·I·L, Н</span><b id="a-F">0</b></div>
+            <div class="ro"><span>Це як вага вантажу, г</span><b id="a-g">0</b></div>
+          </div>
+          <p class="note"><b>Що це означає.</b> Подвоїш струм, і сила теж стане вдвічі більшою. Змінюєш напрямок струму, і сила змінює напрямок. Правило лівої руки: лінії B входять у долоню, чотири пальці вздовж струму, великий палець показує силу.</p>
+        </div>
+        <div class="viz">
+          <svg id="a-svg" viewBox="0 0 400 300" role="img" aria-label="Провідник зі струмом між полюсами магніта та стрілка сили Ампера">
+            <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--s-muted)"/></marker></defs>
+            <rect x="8" y="60" width="64" height="180" rx="6" fill="#D64545"/>
+            <text class="svg-pole" x="40" y="158">N</text>
+            <rect x="328" y="60" width="64" height="180" rx="6" fill="#3B73D8"/>
+            <text class="svg-pole" x="360" y="158">S</text>
+            <g id="a-field" style="stroke:var(--s-muted);fill:none" stroke-width="2.7">
+              <line x1="80" y1="100" x2="318" y2="100" marker-end="url(#ah)"/>
+              <line x1="80" y1="130" x2="318" y2="130" marker-end="url(#ah)"/>
+              <line x1="80" y1="170" x2="318" y2="170" marker-end="url(#ah)"/>
+              <line x1="80" y1="200" x2="318" y2="200" marker-end="url(#ah)"/>
+            </g>
+            <g id="a-arrow" style="stroke:var(--s-a);fill:var(--s-a)"></g>
+            <circle cx="200" cy="150" r="16" style="fill:var(--s-bg);stroke:var(--s-fg)" stroke-width="3"/>
+            <g id="a-sym"></g>
+            <text class="svg-t" x="200" y="272" text-anchor="middle">Поле B йде від N до S</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="types">
+  <div class="wrap">
+    <p class="eyebrow">Вибір типу</p>
+    <h2>Типи електродвигунів</h2>
+    <div class="tablewrap" role="region" aria-label="Порівняння типів двигунів" tabindex="0">
+      <table>
+        <thead><tr><th>Тип двигуна</th><th>Сильні сторони</th><th>Обмеження</th><th>Застосування</th></tr></thead>
+        <tbody>
+          <tr><td>ДПС (колекторний)</td><td>Простота керування, високий пусковий момент</td><td>Знос щіток і колектора</td><td>Побутова та автомобільна техніка</td></tr>
+          <tr><td>Асинхронний</td><td>Надійність, низька вартість</td><td>Складніше керувати швидкістю</td><td>Насоси, вентилятори, верстати</td></tr>
+          <tr><td>BLDC / PMSM</td><td>Висока ефективність, довговічність</td><td>Потрібен контролер з інвертором</td><td>Дрони, електротранспорт</td></tr>
+          <tr><td>Крокові</td><td>Точне позиціонування без датчика</td><td>Низька швидкість, вібрації</td><td>3D-принтери, верстати з ЧПК</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="stages">
+  <div class="wrap">
+    <p class="eyebrow">Процес</p>
+    <h2>Етапи розробки</h2>
+    <p class="lead">Розробка ітеративна: результати випробувань повертають до моделі й вимог.</p>
+    <ol class="steps">
+      <li><h3>Вимоги</h3><p>Момент, швидкість, напруга, габарити</p></li>
+      <li><h3>Концепція</h3><p>Тип двигуна, топологія, матеріали</p></li>
+      <li><h3>Модель</h3><p>Рівняння та параметри</p></li>
+      <li><h3>Симуляція</h3><p>Розрахунок, оптимізація, аналіз поля</p></li>
+      <li><h3>Прототип</h3><p>Випробування й уточнення моделі</p></li>
+    </ol>
+  </div>
+</section>
+
+<section id="model">
+  <div class="wrap">
+    <p class="eyebrow">Модель</p>
+    <h2>Математична модель двигуна постійного струму</h2>
+    <div class="model">
+      <div class="stack">
+        <div class="card"><p class="lbl">Електрична рівновага</p><p class="formula" style="margin:0">U = R·i + L·di/dt + e</p></div>
+        <div class="card"><p class="lbl">Зворотна ЕРС і момент</p><p class="formula" style="margin:0">e = ke·ω;&nbsp; M = km·i</p></div>
+        <div class="card"><p class="lbl">Рух ротора</p><p class="formula" style="margin:0">J·dω/dt = M − Mн − b·ω</p></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:14px">Позначення</h3>
+        <ul class="legend">
+          <li><b>U</b> — напруга живлення</li>
+          <li><b>i</b> — струм якоря</li>
+          <li><b>R, L</b> — опір та індуктивність</li>
+          <li><b>ω</b> — кутова швидкість ротора</li>
+          <li><b>M, Mн</b> — момент двигуна та навантаження</li>
+          <li><b>J</b> — момент інерції ротора</li>
+          <li><b>b</b> — коефіцієнт в’язкого тертя</li>
+          <li><b>ke, km</b> — коефіцієнти ЕРС і моменту</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 style="margin-top:64px">Параметри моделі та їх визначення</h3>
+    <div class="tablewrap" role="region" aria-label="Параметри моделі" tabindex="0">
+      <table>
+        <thead><tr><th>Параметр</th><th>Символ</th><th>Як визначити</th></tr></thead>
+        <tbody>
+          <tr><td>Опір обмотки</td><td class="sym">R</td><td>Омметр або міст; врахувати температуру</td></tr>
+          <tr><td>Індуктивність</td><td class="sym">L</td><td>Вимірювання LCR-метром</td></tr>
+          <tr><td>Коефіцієнт ЕРС</td><td class="sym">ke</td><td>Вимір напруги при відомій швидкості обертання</td></tr>
+          <tr><td>Коефіцієнт моменту</td><td class="sym">km</td><td>Заблокований ротор: момент і струм</td></tr>
+          <tr><td>Момент інерції</td><td class="sym">J</td><td>Метод вибігу або розрахунок за геометрією</td></tr>
+          <tr><td>В’язке тертя</td><td class="sym">b</td><td>Вибіг ротора без навантаження</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="lab">
+  <div class="wrap">
+    <p class="eyebrow">Лабораторія</p>
+    <h2>Стенди: пробуй і спостерігай</h2>
+    <p class="lead">Три стенди рахують за тими самими рівняннями, що й модель вище. Кожен має пояснення: що робити та що це означає.</p>
+
+    <div class="stand" id="stand-motor">
+      <div>
+        <p class="tag">Стенд 2</p>
+        <h3>Двигун під навантаженням</h3>
+        <p class="how">Подай напругу й додай навантаження на вал, ніби двигун тягне вантаж. Дивись, як змінюються швидкість, струм і зворотна ЕРС. Крапка на графіку показує, де двигун працює зараз.</p>
+      </div>
+      <div class="stand-body">
+        <div class="ctl">
+          <label for="m-U"><span class="lh"><span>Напруга живлення U</span><output id="m-Uo" for="m-U"></output></span><input id="m-U" type="range" min="1" max="12" step="0.5" value="9"></label>
+          <label for="m-M"><span class="lh"><span>Навантаження на валу Mн</span><output id="m-Mo" for="m-M"></output></span><input id="m-M" type="range" min="0" max="0.25" step="0.005" value="0.05"></label>
+          <div class="viz-row">
+            <svg class="mini" viewBox="0 0 400 400" role="img" aria-label="Ротор двигуна, що обертається зі швидкістю, пропорційною розрахованій">
+              <circle class="motor-body" cx="200" cy="200" r="190"/>
+              <circle class="coil-a" cx="348" cy="200" r="24"/><circle class="coil-b" cx="274" cy="328" r="24"/><circle class="coil-a" cx="126" cy="328" r="24"/>
+              <circle class="coil-b" cx="52" cy="200" r="24"/><circle class="coil-a" cx="126" cy="72" r="24"/><circle class="coil-b" cx="274" cy="72" r="24"/>
+              <circle class="motor-gap" cx="200" cy="200" r="108"/>
+              <g id="m-rot">
+                <circle class="rotor" cx="200" cy="200" r="88"/>
+                <line class="rotor-ln" x1="200" y1="112" x2="200" y2="288"/><line class="rotor-ln" x1="112" y1="200" x2="288" y2="200"/>
+                <circle cx="200" cy="200" r="22" fill="#F2A03D"/>
+              </g>
+            </svg>
+            <div class="readouts">
+              <div class="ro"><span>Швидкість, об/хв</span><b id="m-rpm">0</b></div>
+              <div class="ro"><span>Струм, А</span><b id="m-i">0</b></div>
+              <div class="ro"><span>Зворотна ЕРС, В</span><b id="m-e">0</b></div>
+              <div class="ro"><span>ККД, %</span><b id="m-eta">0</b></div>
+              <div class="ro"><span>Нагрів обмотки, Вт</span><b id="m-heat">0</b></div>
+            </div>
+          </div>
+        </div>
+        <div class="viz">
+          <canvas class="plot" id="m-plot" role="img" aria-label="Графік: швидкість двигуна зменшується зі збільшенням навантаження"></canvas>
+          <p class="note" id="m-note"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="stand" id="stand-start">
+      <div>
+        <p class="tag">Стенд 3</p>
+        <h3>Розгін двигуна</h3>
+        <p class="how">Натисни «Запустити розгін» і стеж за графіком. Потім змінюй інерцію ротора (легкий чи важкий маховик) та навантаження й запускай знову.</p>
+      </div>
+      <div class="stand-body">
+        <div class="ctl">
+          <label for="t-U"><span class="lh"><span>Напруга живлення U</span><output id="t-Uo" for="t-U"></output></span><input id="t-U" type="range" min="2" max="12" step="0.5" value="12"></label>
+          <label for="t-J"><span class="lh"><span>Інерція ротора J (важчий маховик)</span><output id="t-Jo" for="t-J"></output></span><input id="t-J" type="range" min="1" max="10" step="1" value="3"></label>
+          <label for="t-M"><span class="lh"><span>Навантаження на валу Mн</span><output id="t-Mo" for="t-M"></output></span><input id="t-M" type="range" min="0" max="0.25" step="0.005" value="0.05"></label>
+          <div class="btns"><button class="btn" id="t-play" type="button">Запустити розгін</button></div>
+          <div class="readouts">
+            <div class="ro"><span>Пусковий струм, А</span><b id="t-ipk">0</b></div>
+            <div class="ro"><span>Усталена швидкість, об/хв</span><b id="t-w">0</b></div>
+            <div class="ro"><span>Час розгону до 95 %, с</span><b id="t-t">0</b></div>
+            <div class="ro"><span>Усталений струм, А</span><b id="t-is">0</b></div>
+          </div>
+        </div>
+        <div class="viz">
+          <canvas class="plot" id="t-plot" role="img" aria-label="Графік розгону: швидкість зростає, а струм на початку великий і потім спадає"></canvas>
+          <p class="note"><b>Що це означає.</b> У момент пуску ротор стоїть, тому зворотна ЕРС дорівнює нулю, і струм обмежує лише опір обмотки: I = U/R. Коли ротор розкручується, ЕРС росте, а струм спадає. Тому пусковий струм найбільший. Чим важчий ротор, тим довше розгін.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="stand" id="stand-fit">
+      <div>
+        <p class="tag">Стенд 4</p>
+        <h3>Підбери параметри моделі</h3>
+        <p class="how">Крапки — виміри «справжнього» двигуна на стенді. Лінія — твоя модель. Підбери k (коефіцієнт ЕРС і моменту) та опір R так, щоб лінія пройшла крізь крапки. Так інженери перевіряють модель на досліді.</p>
+      </div>
+      <div class="stand-body">
+        <div class="ctl">
+          <label for="f-k"><span class="lh"><span>Коефіцієнт k (ke = km)</span><output id="f-ko" for="f-k"></output></span><input id="f-k" type="range" min="0.035" max="0.08" step="0.001" value="0.04"></label>
+          <label for="f-R"><span class="lh"><span>Опір обмотки R</span><output id="f-Ro" for="f-R"></output></span><input id="f-R" type="range" min="0.5" max="4" step="0.1" value="1"></label>
+          <div class="btns"><button class="btn ghost" id="f-show" type="button">Показати відповідь</button></div>
+          <div class="readouts">
+            <div class="ro"><span>Похибка моделі, %</span><b id="f-err">0</b></div>
+            <div class="ro"><span>Результат</span><b id="f-st" aria-live="polite">—</b></div>
+          </div>
+          <p class="note"><b>Підказка.</b> Спочатку підбери k так, щоб лінія починалась у крайній лівій крапці (двигун без навантаження). Потім змінюй R, щоб збігся нахил. Напруга під час досліду була 12 В.</p>
+        </div>
+        <div class="viz">
+          <canvas class="plot" id="f-plot" role="img" aria-label="Графік: виміряні точки та лінія моделі, яку підбирає учень"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="lab2">
+  <div class="wrap" style="padding-top:0">
+    <p class="eyebrow">Лабораторія, частина 2</p>
+    <h2>Ще чотири стенди</h2>
+    <p class="lead">Тут простіші досліди «з життя»: чому виток обертається, як працює динамо, куди зникає енергія та як підібрати двигун для завдання. У кожного стенда є коротка інструкція.</p>
+
+    <div class="stand" id="stand-comm">
+      <div>
+        <p class="tag">Стенд 5</p>
+        <h3>Чому обертається виток і навіщо потрібен колектор</h3>
+        <p class="how">Двигун — це виток дроту зі струмом у магнітному полі (вид з торця). Дві сторони витка штовхає сила Ампера в протилежні боки, і виток повертається.</p>
+      </div>
+      <div class="guide">
+        <div><b>Що робити</b><ol><li>Натисни «Крутнути виток».</li><li>Вимкни колектор і крутни ще раз.</li><li>Збільш силу струму й порівняй.</li></ol></div>
+        <div><b>На що дивитись</b><p>Помаранчеві стрілки — сили на сторони витка. Значки в колах показують напрямок струму: крапка «до нас», хрестик «від нас».</p></div>
+        <div><b>Простими словами</b><p>Колектор — це перемикач. Він вчасно міняє напрямок струму у витку, щоб сили весь час штовхали в один бік.</p></div>
+      </div>
+      <div class="stand-body">
+        <div class="ctl">
+          <label for="c-I"><span class="lh"><span>Сила струму у витку</span><output id="c-Io" for="c-I"></output></span><input id="c-I" type="range" min="1" max="10" step="1" value="4"></label>
+          <div class="btns">
+            <button class="btn" id="c-go" type="button">Крутнути виток</button>
+            <button class="btn ghost" id="c-com" type="button" aria-pressed="true">Колектор: увімкнено</button>
+          </div>
+          <div class="readouts">
+            <div class="ro"><span>Швидкість, оберти за секунду</span><b id="c-rps">0</b></div>
+            <div class="ro"><span>Що відбувається</span><b class="sm" id="c-st">Натисни «Крутнути виток»</b></div>
+          </div>
+        </div>
+        <div class="viz">
+          <canvas class="plot" id="c-plot" style="aspect-ratio:7/5" role="img" aria-label="Виток зі струмом між полюсами магніта: стрілки показують сили, що повертають виток"></canvas>
+          <p class="note" id="c-note"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="stand" id="stand-gen">
+      <div>
+        <p class="tag">Стенд 6</p>
+        <h3>Генератор: двигун навпаки</h3>
+        <p class="how">Якщо крутити вал двигуна рукою, він сам стає джерелом струму. Так працює велосипедне динамо.</p>
+      </div>
+      <div class="guide">
+        <div><b>Що робити</b><ol><li>Крути «ручку»: збільшуй швидкість обертання.</li><li>Змінюй опір лампочки.</li><li>Зверни увагу на зусилля на ручці.</li></ol></div>
+        <div><b>На що дивитись</b><p>Чим швидше крутиш, тим більша напруга (ЕРС) і яскравіша лампочка. Але й крутити стає важче.</p></div>
+        <div><b>Простими словами</b><p>У рухомих дротах у магнітному полі виникає напруга e = k·ω. У двигуні вона заважає струму й називається зворотною ЕРС. У генераторі це корисна напруга.</p></div>
+      </div>
+      <div class="stand-body">
+        <div class="ctl">
+          <label for="g-w"><span class="lh"><span>Швидкість обертання ручки</span><output id="g-wo" for="g-w"></output></span><input id="g-w" type="range" min="0" max="2500" step="50" value="1200"></label>
+          <label for="g-R"><span class="lh"><span>Опір лампочки</span><output id="g-Ro" for="g-R"></output></span><input id="g-R" type="range" min="1" max="20" step="0.5" value="6"></label>
+          <div class="readouts">
+            <div class="ro"><span>ЕРС генератора, В</span><b id="g-e">0</b></div>
+            <div class="ro"><span>Струм, А</span><b id="g-i">0</b></div>
+            <div class="ro"><span>Потужність лампи, Вт</span><b id="g-p">0</b></div>
+            <div class="ro"><span>Зусилля на ручці, Н·м</span><b id="g-m">0</b></div>
+          </div>
+        </div>
+        <div class="viz">
+          <svg viewBox="0 0 400 220" role="img" aria-label="Ручка, що обертається, генератор і лампочка, яскравість якої залежить від швидкості обертання">
+            <defs><radialGradient id="gg"><stop offset="0" stop-color="#FFE27A"/><stop offset="1" stop-color="#FFE27A" stop-opacity="0"/></radialGradient></defs>
+            <circle cx="90" cy="110" r="62" style="fill:var(--s-bg);stroke:var(--s-fg)" stroke-width="4"/>
+            <g id="g-rot">
+              <line x1="90" y1="110" x2="90" y2="62" style="stroke:var(--s-a)" stroke-width="6" stroke-linecap="round"/>
+              <line x1="90" y1="110" x2="90" y2="158" style="stroke:var(--s-muted)" stroke-width="6" stroke-linecap="round"/>
+              <circle cx="90" cy="62" r="10" style="fill:var(--s-a)"/>
+            </g>
+            <circle cx="90" cy="110" r="8" style="fill:var(--s-fg)"/>
+            <line x1="152" y1="96" x2="290" y2="96" style="stroke:var(--s-fg)" stroke-width="3"/>
+            <line x1="152" y1="124" x2="290" y2="124" style="stroke:var(--s-fg)" stroke-width="3"/>
+            <circle id="g-glow" cx="326" cy="110" r="84" fill="url(#gg)" opacity="0.05"/>
+            <circle cx="326" cy="110" r="36" style="fill:var(--s-bg);stroke:var(--s-fg)" stroke-width="3"/>
+            <path d="M310 126 L318 100 L326 122 L334 100 L342 126" fill="none" style="stroke:var(--s-a)" stroke-width="3"/>
+            <text class="svg-t" x="90" y="208" text-anchor="middle">ручка</text>
+            <text class="svg-t" x="326" y="208" text-anchor="middle">лампочка</text>
+          </svg>
+          <p class="note" id="g-note"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="stand" id="stand-loss">
+      <div>
+        <p class="tag">Стенд 7</p>
+        <h3>Куди зникає енергія</h3>
+        <p class="how">З мережі двигун бере електричну потужність. Лише її частина йде на корисну роботу, решта перетворюється на тепло.</p>
+      </div>
+      <div class="guide">
+        <div><b>Що робити</b><ol><li>Рухай напругу та навантаження.</li><li>Дивись, як ділиться кольорова смуга.</li><li>Знайди навантаження, при якому ККД найбільший.</li></ol></div>
+        <div><b>На що дивитись</b><p>Уся смуга — це 100 % потужності з мережі. Корисна робота, тертя та нагрів обмотки показані окремими частинами.</p></div>
+        <div><b>Простими словами</b><p>Дріт має опір, тому при струмі нагрівається. Чим більший струм, тим більше тепла. Найкраще двигун працює при середньому навантаженні.</p></div>
+      </div>
+      <div class="stand-body">
+        <div class="ctl">
+          <label for="l-U"><span class="lh"><span>Напруга живлення U</span><output id="l-Uo" for="l-U"></output></span><input id="l-U" type="range" min="2" max="12" step="0.5" value="12"></label>
+          <label for="l-M"><span class="lh"><span>Навантаження на валу Mн</span><output id="l-Mo" for="l-M"></output></span><input id="l-M" type="range" min="0" max="0.25" step="0.005" value="0.06"></label>
+          <div class="ebar" aria-hidden="true"><span id="l-bu" style="background:var(--s-b);width:0"></span><span id="l-bf" style="background:var(--s-muted);width:0"></span><span id="l-bh" style="background:var(--s-a);width:0"></span></div>
+          <ul class="leg">
+            <li><i style="background:var(--s-b)"></i><span>Корисна робота на валу</span><b id="l-use">0</b></li>
+            <li><i style="background:var(--s-muted)"></i><span>Тертя в підшипниках</span><b id="l-fr">0</b></li>
+            <li><i style="background:var(--s-a)"></i><span>Нагрів обмотки</span><b id="l-heat">0</b></li>
+          </ul>
+          <div class="readouts"><div class="ro"><span>ККД двигуна, %</span><b id="l-eta">0</b></div><div class="ro"><span>Потужність з мережі, Вт</span><b id="l-pel">0</b></div></div>
+        </div>
+        <div class="viz">
+          <canvas class="plot" id="l-plot" role="img" aria-label="Графік: ККД двигуна залежно від навантаження"></canvas>
+          <p class="note" id="l-note"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="stand" id="stand-lift">
+      <div>
+        <p class="tag">Стенд 8</p>
+        <h3>Підйомник: виконай завдання</h3>
+        <p class="how">Двигун мотає мотузку на барабан і піднімає вантаж. Твоя задача: підняти якомога важчий вантаж, виконавши дві умови.</p>
+      </div>
+      <div class="guide">
+        <div><b>Завдання</b><ol><li>Швидкість підйому не менше 0,5 м/с.</li><li>Струм двигуна не більше 3 А.</li><li>Піднімай якомога важчий вантаж.</li></ol></div>
+        <div><b>Що можна міняти</b><p>Масу вантажу, радіус барабана та напругу живлення. Під час підйому вантажу відстежуй швидкість і струм.</p></div>
+        <div><b>Простими словами</b><p>Менший барабан дає більшу силу, але меншу швидкість, як легка передача на велосипеді. Більша напруга додає швидкість.</p></div>
+      </div>
+      <div class="stand-body">
+        <div class="ctl">
+          <label for="h-m"><span class="lh"><span>Маса вантажу</span><output id="h-mo" for="h-m"></output></span><input id="h-m" type="range" min="0.1" max="3" step="0.1" value="0.5"></label>
+          <label for="h-r"><span class="lh"><span>Радіус барабана</span><output id="h-ro" for="h-r"></output></span><input id="h-r" type="range" min="0.01" max="0.05" step="0.005" value="0.03"></label>
+          <label for="h-U"><span class="lh"><span>Напруга живлення U</span><output id="h-Uo" for="h-U"></output></span><input id="h-U" type="range" min="2" max="12" step="0.5" value="6"></label>
+          <div class="readouts">
+            <div class="ro" id="h-c1"><span>Швидкість підйому, м/с</span><b id="h-v">0</b></div>
+            <div class="ro" id="h-c2"><span>Струм двигуна, А</span><b id="h-i">0</b></div>
+            <div class="ro"><span>Момент від вантажу, Н·м</span><b id="h-M">0</b></div>
+            <div class="ro"><span>Найважчий вантаж, який ти підняв</span><b id="h-best">ще немає</b></div>
+          </div>
+        </div>
+        <div class="viz">
+          <svg viewBox="0 0 320 300" role="img" aria-label="Двигун із барабаном піднімає вантаж на мотузці">
+            <rect x="40" y="26" width="140" height="52" rx="8" style="fill:var(--s-bg);stroke:var(--s-fg)" stroke-width="3"/>
+            <text class="svg-t" x="110" y="58" text-anchor="middle">двигун</text>
+            <line x1="180" y1="52" x2="230" y2="52" style="stroke:var(--s-fg)" stroke-width="5"/>
+            <circle id="h-drum" cx="230" cy="52" r="26" style="fill:var(--s-bg);stroke:var(--s-a)" stroke-width="4"/>
+            <g id="h-spin"><line x1="230" y1="52" x2="256" y2="52" style="stroke:var(--s-a)" stroke-width="4" stroke-linecap="round"/></g>
+            <line id="h-rope" x1="256" y1="52" x2="256" y2="250" style="stroke:var(--s-fg)" stroke-width="3"/>
+            <rect id="h-w" x="236" y="250" width="40" height="34" rx="4" style="fill:var(--s-a)"/>
+            <text id="h-wt" x="256" y="272" text-anchor="middle" style="font:600 13px Inter,Arial,sans-serif;fill:var(--s-on)">0,5 кг</text>
+            <line x1="20" y1="292" x2="300" y2="292" style="stroke:var(--s-line)" stroke-width="3"/>
+          </svg>
+          <div class="readouts">
+            <div class="ro" id="h-c3"><span>Вантаж піднімається</span><b class="sm" id="h-s3">—</b></div>
+            <div class="ro" id="h-c4"><span>Результат</span><b class="sm" id="h-s4" aria-live="polite">—</b></div>
+          </div>
+          <p class="note" id="h-note"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="sim">
+  <div class="wrap">
+    <p class="eyebrow">Симуляція</p>
+    <h2>Від рівнянь до аналізу поля</h2>
+    <div class="grid g3">
+      <div class="card"><p class="lbl">Системний рівень</p><p class="d">Simulink або Python (SciPy): перехідні процеси, регулятори, реакція на навантаження.</p></div>
+      <div class="card"><p class="lbl">Польовий рівень</p><p class="d">FEMM або Ansys Maxwell: розподіл магнітного поля, момент, насичення сталі.</p></div>
+      <div class="card"><p class="lbl">Тепловий рівень</p><p class="d">Оцінка нагріву обмоток і магнітопроводу, вибір режиму роботи.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="test">
+  <div class="wrap">
+    <p class="eyebrow">Верифікація</p>
+    <h2>Випробування та уточнення моделі</h2>
+    <div class="grid g2">
+      <div class="card">
+        <h3>Що вимірюємо</h3>
+        <ul class="tasks">
+          <li>Струм і напругу живлення</li>
+          <li>Швидкість обертання</li>
+          <li>Момент на валу</li>
+          <li>Температуру обмоток</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Як порівнюємо</h3>
+        <ul class="tasks">
+          <li>Однакові умови в моделі та на стенді</li>
+          <li>Розбіжність характеристик моделі й експерименту</li>
+          <li>Уточнення R, L, ke, km, b</li>
+          <li>Повторна симуляція з новими параметрами</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="quiz">
+  <div class="wrap">
+    <p class="eyebrow">Перевір себе</p>
+    <h2>Міні-тест</h2>
+    <div class="stand" id="quiz-box">
+      <div id="q-list"></div>
+      <p id="q-score" class="qs" aria-live="polite">Відповідай на запитання, результат з’явиться тут.</p>
+    </div>
+  </div>
+</section>
+
+<section class="finish" id="summary">
+  <div class="wrap">
+    <p class="eyebrow">Висновки</p>
+    <h2>Що варто запам’ятати</h2>
+    <ol>
+      <li>Модель починається з вимог і принципу дії.</li>
+      <li>Рівняння та параметри зв’язують електрику і механіку.</li>
+      <li>Симуляція та випробування вдосконалюють модель по колу.</li>
+    </ol>
+    <p class="thanks">Дякую за увагу!</p>
+  </div>
+</section>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const fmt=(n,d)=>n.toFixed(d===undefined?1:d).replace('.',',');
+const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const RPM=60/(2*Math.PI);
+const P={R:2,k:0.05,b:5e-5,L:0.005};
+
+/* Усталений режим двигуна постійного струму */
+function ss(U,Mn,p){p=p||P;let w=(p.k*U-p.R*Mn)/(p.k*p.k+p.R*p.b);let stalled=false;if(w<=0){w=0;stalled=true}
+  const i=stalled?U/p.R:(Mn+p.b*w)/p.k;return{w:w,i:i,e:p.k*w,stalled:stalled,Pel:U*i,Pm:Mn*w,heat:p.R*i*i}}
+
+/* Допоміжні функції для графіків */
+function setup(c,asp){const dpr=Math.min(window.devicePixelRatio||1,2);const w=Math.max(c.clientWidth,220);const h=w/asp;
+  c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);return{g:g,w:w,h:h}}
+function pal(el){const s=getComputedStyle(el.closest('.stand'));const v=n=>s.getPropertyValue(n).trim();return{fg:v('--s-fg'),mu:v('--s-muted'),ln:v('--s-line'),a:v('--s-a'),b:v('--s-b')}}
+function step(v,n){const raw=v/n,mag=Math.pow(10,Math.floor(Math.log10(raw)));return [1,2,2.5,5,10].find(x=>x*mag>=raw-1e-12)*mag}
+function ticks(max,st){const t=[];for(let v=0;v<=max+1e-9;v+=st)t.push(+v.toFixed(6));return t}
+function dec(st){return st>=1?0:(st>=0.1?1:2)}
+function frame(g,B,o,col){
+  g.font='12px Inter, Arial, sans-serif';g.lineWidth=1;g.strokeStyle=col.ln;g.fillStyle=col.mu;g.textBaseline='middle';
+  o.xt.forEach(x=>{const X=B.l+x/o.xmax*(B.r-B.l);g.beginPath();g.moveTo(X,B.t);g.lineTo(X,B.b);g.stroke();g.textAlign='center';g.fillText(o.xf(x),X,B.b+14)});
+  o.yt.forEach(y=>{const Y=B.b-y/o.ymax*(B.b-B.t);g.beginPath();g.moveTo(B.l,Y);g.lineTo(B.r,Y);g.stroke();g.textAlign='right';g.fillText(o.yf(y),B.l-8,Y)});
+  g.textAlign='center';g.fillText(o.xl,(B.l+B.r)/2,B.b+34);
+  g.save();g.translate(12,(B.t+B.b)/2);g.rotate(-Math.PI/2);g.fillText(o.yl,0,0);g.restore()}
+
+/* Стенд 1: сила Ампера */
+let dir=1;
+function updA(){
+  const B=+$('#a-B').value,I=+$('#a-I').value,L=+$('#a-L').value;
+  $('#a-Bo').textContent=fmt(B,2)+' Тл';$('#a-Io').textContent=fmt(I,1)+' А';$('#a-Lo').textContent=fmt(L,2)+' м';
+  const F=B*I*L;$('#a-F').textContent=fmt(F,2);$('#a-g').textContent=Math.round(F/9.81*1000);
+  $('#a-field').setAttribute('stroke-width',(1.2+B*3).toFixed(1));
+  const arrow=$('#a-arrow');
+  if(F<0.02){arrow.innerHTML=''}else{
+    const len=Math.max(18,F/5*95),y0=150+(dir>0?-24:24),tip=y0+(dir>0?-len:len),hb=dir>0?14:-14;
+    arrow.innerHTML='<line x1="200" y1="'+y0+'" x2="200" y2="'+(tip+hb)+'" stroke-width="6"/>'+
+      '<polygon points="200,'+tip+' 191,'+(tip+hb)+' 209,'+(tip+hb)+'" stroke="none"/>'+
+      '<text x="218" y="'+((y0+tip)/2+6)+'" stroke="none" style="font:600 22px Rubik,Arial,sans-serif">F</text>'}
+  $('#a-sym').innerHTML=dir>0?'<circle cx="200" cy="150" r="5" style="fill:var(--s-fg)"/>':
+    '<path d="M193 143 L207 157 M207 143 L193 157" style="stroke:var(--s-fg);stroke-width:3;fill:none"/>'}
+['a-B','a-I','a-L'].forEach(id=>$('#'+id).addEventListener('input',updA));
+$('#a-flip').addEventListener('click',function(){dir*=-1;this.setAttribute('aria-pressed',dir<0?'true':'false');updA()});
+
+/* Стенд 2: двигун під навантаженням */
+let spinW=0;
+function drawM(){
+  const c=$('#m-plot'),S=setup(c,1.6),g=S.g,w=S.w,h=S.h,col=pal(c);
+  const U=+$('#m-U').value,Mn=+$('#m-M').value,xmax=0.3,ymax=2400,B={l:58,t:14,r:w-16,b:h-44};
+  frame(g,B,{xmax:xmax,ymax:ymax,xt:[0,0.1,0.2,0.3],yt:[0,800,1600,2400],xf:v=>fmt(v,1),yf:v=>String(v),xl:'Навантаження на валу, Н·м',yl:'Швидкість, об/хв'},col);
+  const X=x=>B.l+x/xmax*(B.r-B.l),Y=y=>B.b-y/ymax*(B.b-B.t);
+  const xe=Math.min(xmax,P.k*U/P.R);
+  g.strokeStyle=col.a;g.lineWidth=3;g.lineJoin='round';g.beginPath();
+  for(let j=0;j<=40;j++){const x=xe*j/40,r=ss(U,x).w*RPM;j?g.lineTo(X(x),Y(r)):g.moveTo(X(x),Y(r))}g.stroke();
+  const s=ss(U,Mn),px=X(Math.min(Mn,xmax)),py=Y(s.w*RPM);
+  g.fillStyle=col.fg;g.beginPath();g.arc(px,py,8,0,7);g.fill();g.fillStyle=col.a;g.beginPath();g.arc(px,py,4.5,0,7);g.fill();
+  g.fillStyle=col.fg;g.font='600 12px Inter, Arial, sans-serif';g.textBaseline='middle';
+  if(px<B.l+(B.r-B.l)*0.6){g.textAlign='left';g.fillText('двигун зараз тут',px+14,py-14)}else{g.textAlign='right';g.fillText('двигун зараз тут',px-14,py-14)}}
+function updM(){
+  const U=+$('#m-U').value,Mn=+$('#m-M').value;
+  $('#m-Uo').textContent=fmt(U,1)+' В';$('#m-Mo').textContent=fmt(Mn,3)+' Н·м';
+  const s=ss(U,Mn);spinW=s.w;
+  $('#m-rpm').textContent=Math.round(s.w*RPM);$('#m-i').textContent=fmt(s.i,2);$('#m-e').textContent=fmt(s.e,1);
+  $('#m-eta').textContent=Math.round(s.Pel>0.01?s.Pm/s.Pel*100:0);$('#m-heat').textContent=fmt(s.heat,1);
+  let t;
+  if(s.stalled)t='Двигун зупинився. ЕРС дорівнює нулю, тому струм найбільший (U/R), і обмотка швидко перегрівається. Так двигуни й виходять з ладу.';
+  else if(s.e/U>0.85)t='Навантаження мале. ЕРС майже дорівнює напрузі, тому струм малий, а двигун крутиться майже на повну швидкість.';
+  else t='Більше навантаження дає меншу швидкість, меншу ЕРС і більший струм. Двигун сам «бере» з мережі стільки струму, скільки потрібно для навантаження.';
+  $('#m-note').innerHTML='<b>Що це означає.</b> '+t;
+  drawM()}
+['m-U','m-M'].forEach(id=>$('#'+id).addEventListener('input',updM));
+let ang=0,last=performance.now();const rot=$('#m-rot');
+function tick(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
+  if(!reduce){ang=(ang+spinW/240*540*dt)%360;rot.setAttribute('transform','rotate('+ang.toFixed(1)+' 200 200)')}
+  requestAnimationFrame(tick)}
+
+/* Стенд 3: розгін */
+let sd=null,prog=1,raf=0;
+function simulate(U,Mn,J,T){
+  const dt=1e-4,n=Math.round(T/dt),every=Math.max(1,Math.floor(n/500)),ts=[],ws=[],is=[];let i=0,w=0;
+  for(let s=0;s<=n;s++){
+    if(s%every===0){ts.push(s*dt);ws.push(w*RPM);is.push(i)}
+    const di=(U-P.R*i-P.k*w)/P.L,Tm=P.k*i-P.b*w;let dw=0;
+    if(w>0||Tm>Mn)dw=(Tm-Mn)/J;
+    i+=di*dt;w+=dw*dt;if(w<0)w=0}
+  return{ts:ts,ws:ws,is:is}}
+function drawT(){
+  if(!sd)return;
+  const c=$('#t-plot'),S=setup(c,1.6),g=S.g,w=S.w,h=S.h,col=pal(c),U=sd.U,T=sd.T;
+  const w0=ss(U,0).w*RPM,sl=step(w0*1.02,4),ymL=sl*4,sr=step(U/P.R*1.02,4),ymR=sr*4;
+  const B={l:58,t:34,r:w-50,b:h-44},st=step(T,5),xt=ticks(T,st);
+  frame(g,B,{xmax:T,ymax:ymL,xt:xt,yt:[0,1,2,3,4].map(j=>j*sl),xf:v=>fmt(v,dec(st)),yf:v=>String(Math.round(v)),xl:'Час, с',yl:'Швидкість, об/хв'},col);
+  g.fillStyle=col.b;g.textAlign='left';g.textBaseline='middle';
+  for(let j=0;j<=4;j++){g.fillText(fmt(j*sr,sr<1?1:0),B.r+8,B.b-j/4*(B.b-B.t))}
+  g.save();g.translate(w-6,(B.t+B.b)/2);g.rotate(-Math.PI/2);g.textAlign='center';g.fillText('Струм, А',0,0);g.restore();
+  const X=t=>B.l+t/T*(B.r-B.l),m=Math.max(1,Math.floor(prog*(sd.ts.length-1)));
+  const line=(arr,ym,color)=>{g.strokeStyle=color;g.lineWidth=3;g.lineJoin='round';g.beginPath();
+    for(let j=0;j<=m;j++){const x=X(sd.ts[j]),y=B.b-arr[j]/ym*(B.b-B.t);j?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()};
+  line(sd.ws,ymL,col.a);line(sd.is,ymR,col.b);
+  g.font='600 12px Inter, Arial, sans-serif';g.textAlign='left';g.textBaseline='middle';
+  g.fillStyle=col.a;g.fillRect(B.l,9,18,4);g.fillText('швидкість',B.l+24,11);
+  g.fillStyle=col.b;g.fillRect(B.l+110,9,18,4);g.fillText('струм',B.l+134,11);
+  if(prog>0.04){const imax=Math.max.apply(null,sd.is);g.fillStyle=col.b;g.fillText('пусковий струм',B.l+10,B.b-imax/ymR*(B.b-B.t)+18)}}
+function updT(){
+  const U=+$('#t-U').value,Mn=+$('#t-M').value,Jv=+$('#t-J').value,J=Jv*1e-4;
+  $('#t-Uo').textContent=fmt(U,1)+' В';$('#t-Mo').textContent=fmt(Mn,3)+' Н·м';$('#t-Jo').textContent=Jv+'·10⁻⁴ кг·м²';
+  const tau=J*P.R/(P.k*P.k+P.R*P.b),T=Math.min(4,Math.max(0.15,5*tau));
+  sd=simulate(U,Mn,J,T);sd.U=U;sd.T=T;
+  const s=ss(U,Mn),imax=Math.max.apply(null,sd.is);let t95=null;
+  if(!s.stalled){const tw=0.95*s.w*RPM;for(let j=0;j<sd.ws.length;j++){if(sd.ws[j]>=tw){t95=sd.ts[j];break}}}
+  $('#t-ipk').textContent=fmt(imax,1);$('#t-w').textContent=Math.round(s.w*RPM);
+  $('#t-t').textContent=t95===null?(s.stalled?'не стартує':'> '+fmt(T,1)):fmt(t95,2);$('#t-is').textContent=fmt(s.i,1);
+  drawT()}
+function play(){
+  cancelAnimationFrame(raf);
+  if(reduce){prog=1;drawT();return}
+  const t0=performance.now(),dur=2200;
+  const f=now=>{prog=Math.min(1,(now-t0)/dur);drawT();if(prog<1)raf=requestAnimationFrame(f)};
+  f(t0)}
+['t-U','t-J','t-M'].forEach(id=>$('#'+id).addEventListener('input',function(){cancelAnimationFrame(raf);prog=1;updT()}));
+$('#t-play').addEventListener('click',play);
+
+/* Стенд 4: підбір параметрів */
+const EXP={U:12,M:[0,0.05,0.1,0.15,0.2],noise:[1.008,0.989,1.005,0.991,1.012],k:0.052,R:2.6};
+EXP.W=EXP.M.map((m,j)=>ss(EXP.U,m,{R:EXP.R,k:EXP.k,b:P.b}).w*RPM*EXP.noise[j]);
+function drawF(){
+  const c=$('#f-plot'),S=setup(c,1.6),g=S.g,w=S.w,h=S.h,col=pal(c);
+  const k=+$('#f-k').value,R=+$('#f-R').value,xmax=0.25,ymax=3200,B={l:58,t:34,r:w-16,b:h-44};
+  frame(g,B,{xmax:xmax,ymax:ymax,xt:[0,0.05,0.1,0.15,0.2,0.25],yt:[0,800,1600,2400,3200],xf:v=>fmt(v,2),yf:v=>String(v),xl:'Навантаження на валу, Н·м',yl:'Швидкість, об/хв'},col);
+  const X=x=>B.l+x/xmax*(B.r-B.l),Y=y=>B.b-y/ymax*(B.b-B.t),p={R:R,k:k,b:P.b},xe=Math.min(xmax,k*EXP.U/R);
+  g.strokeStyle=col.a;g.lineWidth=3;g.lineJoin='round';g.beginPath();
+  for(let j=0;j<=40;j++){const x=xe*j/40,r=ss(EXP.U,x,p).w*RPM;j?g.lineTo(X(x),Y(r)):g.moveTo(X(x),Y(r))}g.stroke();
+  g.fillStyle=col.b;EXP.M.forEach((m,j)=>{g.beginPath();g.arc(X(m),Y(EXP.W[j]),6,0,7);g.fill()});
+  g.font='600 12px Inter, Arial, sans-serif';g.textAlign='left';g.textBaseline='middle';
+  g.fillStyle=col.b;g.beginPath();g.arc(B.l+6,11,5,0,7);g.fill();g.fillText('досліди',B.l+18,11);
+  g.fillStyle=col.a;g.fillRect(B.l+100,9,18,4);g.fillText('твоя модель',B.l+124,11)}
+function updF(){
+  const k=+$('#f-k').value,R=+$('#f-R').value,p={R:R,k:k,b:P.b};
+  $('#f-ko').textContent=fmt(k,3)+' В·с';$('#f-Ro').textContent=fmt(R,1)+' Ом';
+  let sq=0;EXP.M.forEach((m,j)=>{const d=ss(EXP.U,m,p).w*RPM-EXP.W[j];sq+=d*d});
+  const err=Math.sqrt(sq/EXP.M.length)/EXP.W[0]*100;
+  $('#f-err').textContent=fmt(err,1);
+  $('#f-st').textContent=err<3?'Збіг!':(err<8?'Майже':'Ще далеко');
+  drawF()}
+['f-k','f-R'].forEach(id=>$('#'+id).addEventListener('input',updF));
+$('#f-show').addEventListener('click',function(){$('#f-k').value=EXP.k;$('#f-R').value=EXP.R;updF()});
+
+/* Міні-тест */
+const Q=[
+ {q:'Що створює обертальний момент у двигуні?',o:['Сила Ампера, що діє на провідники зі струмом у магнітному полі','Сила тяжіння ротора','Тертя в підшипниках'],e:'Магнітне поле діє на провідник зі струмом силою Ампера F = B·I·l, і ця сила обертає ротор.'},
+ {q:'Чому пусковий струм двигуна найбільший?',o:['Поки ротор стоїть, зворотна ЕРС дорівнює нулю','На старті опір обмотки найбільший','На старті магніти найсильніші'],e:'Без обертання немає ЕРС, тому струм обмежує лише опір: I = U/R. Далі ЕРС росте і струм спадає.'},
+ {q:'Навантаження на валу зросло, напруга та сама. Що станеться?',o:['Швидкість зменшиться, а струм зросте','Швидкість зросте, а струм зменшиться','Нічого не зміниться'],e:'Менша швидкість означає меншу ЕРС, тому струм зростає й дає більший момент.'},
+ {q:'Яка роль зворотної ЕРС?',o:['Протидіє напрузі живлення й обмежує струм','Збільшує напругу живлення','Нагріває корпус двигуна'],e:'ЕРС напрямлена проти напруги живлення: I = (U − e)/R. Що швидше крутиться ротор, то менший струм.'}];
+let score=0,done=0;
+Q.forEach(function(it,qi){
+  const box=document.createElement('div');box.className='q';box.setAttribute('role','group');
+  const p=document.createElement('p');p.className='qt';p.id='qq'+qi;p.textContent=(qi+1)+'. '+it.q;box.setAttribute('aria-labelledby',p.id);box.appendChild(p);
+  const opts=document.createElement('div');opts.className='opts';const fb=document.createElement('p');fb.className='fb';fb.setAttribute('aria-live','polite');
+  const arr=it.o.map((t,oi)=>({t:t,c:oi===0}));
+  for(let j=arr.length-1;j>0;j--){const r=Math.floor(Math.random()*(j+1));const x=arr[j];arr[j]=arr[r];arr[r]=x}
+  arr.forEach(function(op){
+    const b=document.createElement('button');b.type='button';b.className='opt';b.textContent=op.t;
+    b.addEventListener('click',function(){
+      if(box.dataset.done)return;box.dataset.done='1';done++;if(op.c)score++;
+      b.classList.add(op.c?'ok':'bad');
+      if(!op.c){arr.forEach((o2,ix)=>{if(o2.c)opts.children[ix].classList.add('ok')})}
+      fb.textContent=(op.c?'Правильно! ':'Не зовсім. ')+it.e;
+      $('#q-score').textContent='Результат: '+score+' з '+Q.length+(done===Q.length?(score===Q.length?'. Відмінно!':'. Спробуй ще раз пройти стенди й повтори запитання.'):'');
+    });
+    opts.appendChild(b)});
+  box.appendChild(opts);box.appendChild(fb);$('#q-list').appendChild(box)});
+
+/* Запуск і перемальовування */
+function redraw(){drawM();drawT();drawF()}
+updA();updM();updT();updF();requestAnimationFrame(tick);
+let rt;const later=()=>{clearTimeout(rt);rt=setTimeout(redraw,100)};
+if(window.ResizeObserver){const ro=new ResizeObserver(later);['m-plot','t-plot','f-plot'].forEach(id=>ro.observe($('#'+id)))}
+if(window.matchMedia){const mq=matchMedia('(prefers-color-scheme: dark)');if(mq.addEventListener)mq.addEventListener('change',redraw)}
+new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(redraw);
+})();
+</script>
+
+<script>
+/* Стенди 5-8 */
+(function(){
+const $=s=>document.querySelector(s);
+const fmt=(n,d)=>n.toFixed(d===undefined?1:d).replace('.',',');
+const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const RPM=60/(2*Math.PI);
+const P={R:2,k:0.05,b:5e-5,L:0.005};
+function ss(U,Mn){const p=P;let w=(p.k*U-p.R*Mn)/(p.k*p.k+p.R*p.b);let stalled=false;if(w<=0){w=0;stalled=true}
+  const i=stalled?U/p.R:(Mn+p.b*w)/p.k;return{w:w,i:i,e:p.k*w,stalled:stalled,Pel:U*i,Pm:Mn*w,heat:p.R*i*i,fr:p.b*w*w}}
+function setup(c,asp){const dpr=Math.min(window.devicePixelRatio||1,2);const w=Math.max(c.clientWidth,220);const h=w/asp;
+  c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);return{g:g,w:w,h:h}}
+function pal(el){const s=getComputedStyle(el.closest('.stand'));const v=n=>s.getPropertyValue(n).trim();return{fg:v('--s-fg'),mu:v('--s-muted'),ln:v('--s-line'),a:v('--s-a'),b:v('--s-b'),bg:v('--s-bg')}}
+function frame(g,B,o,col){
+  g.font='12px Inter, Arial, sans-serif';g.lineWidth=1;g.strokeStyle=col.ln;g.fillStyle=col.mu;g.textBaseline='middle';
+  o.xt.forEach(x=>{const X=B.l+x/o.xmax*(B.r-B.l);g.beginPath();g.moveTo(X,B.t);g.lineTo(X,B.b);g.stroke();g.textAlign='center';g.fillText(o.xf(x),X,B.b+14)});
+  o.yt.forEach(y=>{const Y=B.b-y/o.ymax*(B.b-B.t);g.beginPath();g.moveTo(B.l,Y);g.lineTo(B.r,Y);g.stroke();g.textAlign='right';g.fillText(o.yf(y),B.l-8,Y)});
+  g.textAlign='center';g.fillText(o.xl,(B.l+B.r)/2,B.b+34);
+  g.save();g.translate(12,(B.t+B.b)/2);g.rotate(-Math.PI/2);g.fillText(o.yl,0,0);g.restore()}
+
+/* Стенд 5: виток і колектор */
+let al=0.7,om=0,sm=0,running=false,started=false,comOn=true,lastS=1,flip=-1e9,last5=0;
+const TXT_COM='Колектор змінює напрямок струму щоразу, коли виток проходить положення поперек поля. Тому сили завжди штовхають виток в один бік, і він крутиться безперервно.';
+const TXT_NOCOM='Без колектора напрямок струму не змінюється. Виток доходить до положення поперек поля, інерція проносить його далі, і сили тягнуть назад. Він коливається й поступово зупиняється.';
+function sgn(){return comOn?(Math.cos(al)>=0?1:-1):1}
+function phys(dt){
+  const T0=+$('#c-I').value*1.5,s=sgn(),tq=T0*s*Math.cos(al);
+  om+=(tq-0.6*om)*dt;al+=om*dt;al=((al%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
+  const s2=sgn();if(s2!==lastS){lastS=s2;flip=performance.now()}
+  sm+=(om-sm)*Math.min(1,dt*2)}
+function arrowV(g,x,y,dy,len,color){const y2=y+dy*len;g.strokeStyle=color;g.fillStyle=color;g.lineWidth=4;g.lineCap='round';
+  g.beginPath();g.moveTo(x,y);g.lineTo(x,y2-dy*8);g.stroke();
+  g.beginPath();g.moveTo(x,y2);g.lineTo(x-7,y2-dy*12);g.lineTo(x+7,y2-dy*12);g.closePath();g.fill()}
+function drawC(){
+  const c=$('#c-plot'),S=setup(c,1.4),g=S.g,w=S.w,h=S.h,col=pal(c),cx=w/2,cy=h/2,Rr=Math.min(w*0.24,h*0.3);
+  const mw=w*0.13,mh=h*0.7;
+  g.fillStyle='#D64545';g.fillRect(w*0.03,cy-mh/2,mw,mh);g.fillStyle='#3B73D8';g.fillRect(w*0.97-mw,cy-mh/2,mw,mh);
+  g.fillStyle='#fff';g.font='600 24px Rubik, Arial, sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.fillText('N',w*0.03+mw/2,cy);g.fillText('S',w*0.97-mw/2,cy);
+  g.strokeStyle=col.mu;g.fillStyle=col.mu;g.lineWidth=1.5;
+  [-0.26,-0.13,0,0.13,0.26].forEach(f=>{const y=cy+f*h,x1=w*0.03+mw+10,x2=w*0.97-mw-10;
+    g.beginPath();g.moveTo(x1,y);g.lineTo(x2-6,y);g.stroke();g.beginPath();g.moveTo(x2,y);g.lineTo(x2-8,y-4);g.lineTo(x2-8,y+4);g.closePath();g.fill()});
+  const x1=cx+Rr*Math.cos(al),y1=cy-Rr*Math.sin(al),x2=cx-Rr*Math.cos(al),y2=cy+Rr*Math.sin(al),s=sgn();
+  g.strokeStyle=col.fg;g.lineWidth=5;g.lineCap='round';g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();
+  const len=14+(+$('#c-I').value)*5;
+  arrowV(g,x1,y1+(s>0?-14:14),s>0?-1:1,len,col.a);
+  arrowV(g,x2,y2+(s>0?14:-14),s>0?1:-1,len,col.a);
+  [[x1,y1,s>0],[x2,y2,s<0]].forEach(q=>{
+    g.fillStyle=col.bg;g.strokeStyle=col.fg;g.lineWidth=2.5;g.beginPath();g.arc(q[0],q[1],12,0,7);g.fill();g.stroke();
+    if(q[2]){g.fillStyle=col.fg;g.beginPath();g.arc(q[0],q[1],3.6,0,7);g.fill()}
+    else{g.beginPath();g.moveTo(q[0]-6,q[1]-6);g.lineTo(q[0]+6,q[1]+6);g.moveTo(q[0]+6,q[1]-6);g.lineTo(q[0]-6,q[1]+6);g.stroke()}});
+  g.fillStyle=col.a;g.beginPath();g.arc(cx,cy,6,0,7);g.fill();
+  if(performance.now()-flip<800){g.fillStyle=col.a;g.font='600 14px Inter, Arial, sans-serif';g.textAlign='center';g.fillText('Колектор змінив напрямок струму!',cx,18)}}
+function textC(){
+  $('#c-Io').textContent=$('#c-I').value+' од.';
+  $('#c-rps').textContent=fmt(Math.abs(sm)/(2*Math.PI),1);
+  let st;
+  if(!started)st='Натисни «Крутнути виток»';
+  else if(comOn)st=Math.abs(sm)>1?'Крутиться безперервно':'Розганяється';
+  else st=(Math.abs(om)<0.05&&Math.abs(Math.cos(al))<0.05)?'Зупинився поперек поля':'Коливається';
+  $('#c-st').textContent=st;
+  $('#c-note').innerHTML='<b>Що це означає.</b> '+(comOn?TXT_COM:TXT_NOCOM)}
+function loopC(now){
+  if(!running)return;
+  const dt=Math.min(0.03,((now-last5)/1000)||0.016);last5=now;
+  for(let j=0;j<4;j++)phys(dt/4);
+  if(!comOn&&Math.abs(om)<0.02&&Math.abs(Math.cos(al))<0.03){running=false;om=0;sm=0}
+  drawC();textC();
+  if(running)requestAnimationFrame(loopC)}
+function kickC(){if(!running){running=true;last5=performance.now();requestAnimationFrame(loopC)}}
+$('#c-go').addEventListener('click',function(){al=0;om=0;sm=0;lastS=1;started=true;kickC()});
+$('#c-com').addEventListener('click',function(){comOn=!comOn;this.setAttribute('aria-pressed',comOn?'true':'false');this.textContent='Колектор: '+(comOn?'увімкнено':'вимкнено');
+  lastS=sgn();if(started){om+=0.4;kickC()}else{drawC();textC()}});
+$('#c-I').addEventListener('input',function(){drawC();textC()});
+
+/* Стенд 6: генератор */
+let gAng=0,gRpm=1200;
+function updG(){
+  const rpm=+$('#g-w').value,Rl=+$('#g-R').value,w=rpm/RPM,e=P.k*w,i=e/(P.R+Rl),pl=i*i*Rl,mt=P.k*i;
+  gRpm=rpm;
+  $('#g-wo').textContent=rpm+' об/хв';$('#g-Ro').textContent=fmt(Rl,1)+' Ом';
+  $('#g-e').textContent=fmt(e,1);$('#g-i').textContent=fmt(i,2);$('#g-p').textContent=fmt(pl,1);$('#g-m').textContent=fmt(mt,3);
+  const br=Math.min(1,pl/8);$('#g-glow').setAttribute('opacity',(0.05+0.95*Math.pow(br,0.6)).toFixed(2));
+  let t;
+  if(br<0.05)t='Лампа майже не світить: вал крутиться надто повільно, і напруга мала.';
+  else if(br<0.5)t='Лампа світить тьмяно. Крути швидше або зменш опір лампочки.';
+  else t='Лампа світить яскраво. Зверни увагу на зусилля на ручці: чим яскравіша лампа, тим важче крутити. Енергія для світла береться з твоєї руки.';
+  $('#g-note').innerHTML='<b>Що це означає.</b> '+t}
+['g-w','g-R'].forEach(id=>$('#'+id).addEventListener('input',updG));
+
+/* Стенд 7: куди зникає енергія */
+function drawL(){
+  const c=$('#l-plot'),S=setup(c,1.6),g=S.g,w=S.w,h=S.h,col=pal(c);
+  const U=+$('#l-U').value,Mn=+$('#l-M').value,xmax=0.3,ymax=80,B={l:58,t:14,r:w-16,b:h-44};
+  frame(g,B,{xmax:xmax,ymax:ymax,xt:[0,0.1,0.2,0.3],yt:[0,20,40,60,80],xf:v=>fmt(v,1),yf:v=>String(v),xl:'Навантаження на валу, Н·м',yl:'ККД, %'},col);
+  const X=x=>B.l+x/xmax*(B.r-B.l),Y=y=>B.b-y/ymax*(B.b-B.t),xe=Math.min(xmax,P.k*U/P.R);
+  g.strokeStyle=col.b;g.lineWidth=3;g.lineJoin='round';g.beginPath();
+  for(let j=0;j<=60;j++){const x=xe*j/60,s=ss(U,x),eta=s.Pel>1e-6?s.Pm/s.Pel*100:0;j?g.lineTo(X(x),Y(eta)):g.moveTo(X(x),Y(eta))}g.stroke();
+  const s=ss(U,Mn),eta=s.Pel>1e-6?s.Pm/s.Pel*100:0,px=X(Math.min(Mn,xmax)),py=Y(eta);
+  g.fillStyle=col.fg;g.beginPath();g.arc(px,py,8,0,7);g.fill();g.fillStyle=col.a;g.beginPath();g.arc(px,py,4.5,0,7);g.fill();
+  g.fillStyle=col.fg;g.font='600 12px Inter, Arial, sans-serif';g.textBaseline='middle';
+  if(px<B.l+(B.r-B.l)*0.6){g.textAlign='left';g.fillText('ти тут',px+14,py-14)}else{g.textAlign='right';g.fillText('ти тут',px-14,py-14)}}
+function updL(){
+  const U=+$('#l-U').value,Mn=+$('#l-M').value,s=ss(U,Mn);
+  $('#l-Uo').textContent=fmt(U,1)+' В';$('#l-Mo').textContent=fmt(Mn,3)+' Н·м';
+  const tot=Math.max(s.Pel,1e-9),pu=s.Pm/tot*100,pf=s.fr/tot*100,ph=s.heat/tot*100;
+  $('#l-bu').style.width=pu.toFixed(1)+'%';$('#l-bf').style.width=pf.toFixed(1)+'%';$('#l-bh').style.width=ph.toFixed(1)+'%';
+  $('#l-use').textContent=fmt(s.Pm,1)+' Вт ('+Math.round(pu)+' %)';
+  $('#l-fr').textContent=fmt(s.fr,1)+' Вт ('+Math.round(pf)+' %)';
+  $('#l-heat').textContent=fmt(s.heat,1)+' Вт ('+Math.round(ph)+' %)';
+  $('#l-eta').textContent=Math.round(pu);$('#l-pel').textContent=fmt(s.Pel,1);
+  let best=0,bx=0;const xe=Math.min(0.3,P.k*U/P.R);
+  for(let j=0;j<=200;j++){const x=xe*j/200,q=ss(U,x),e=q.Pel>1e-6?q.Pm/q.Pel*100:0;if(e>best){best=e;bx=x}}
+  $('#l-note').innerHTML='<b>Що це означає.</b> При цій напрузі найбільший ККД, близько '+Math.round(best)+' %, буде при навантаженні приблизно '+fmt(bx,2)+' Н·м. Майже без навантаження двигун не виконує корисної роботи, а при дуже великому навантаженні гріється обмотка. '+(s.stalled?'Зараз двигун зупинився: уся потужність йде в тепло.':'')
+  drawL()}
+['l-U','l-M'].forEach(id=>$('#'+id).addEventListener('input',updL));
+
+/* Стенд 8: підйомник */
+const G0=9.81;let hv=0,hLift=false,hOff=40,hAng=0,hRx=256,hWw=40,bestM=0;
+function updH(){
+  const m=+$('#h-m').value,r=+$('#h-r').value,U=+$('#h-U').value,Mn=m*G0*r,s=ss(U,Mn),v=s.w*r;
+  hv=v;hLift=!s.stalled&&v>0.005;
+  $('#h-mo').textContent=fmt(m,1)+' кг';$('#h-ro').textContent=fmt(r*100,1)+' см';$('#h-Uo').textContent=fmt(U,1)+' В';
+  $('#h-v').textContent=fmt(v,2);$('#h-i').textContent=fmt(s.i,1);$('#h-M').textContent=fmt(Mn,3);
+  const okV=v>=0.5,okI=s.i<=3;
+  $('#h-c1').className='ro '+(okV?'good':'bad');$('#h-c2').className='ro '+(okI?'good':'bad');
+  $('#h-c3').className='ro '+(hLift?'good':'bad');$('#h-s3').textContent=hLift?'Так':'Ні, двигун не тягне';
+  const win=hLift&&okV&&okI;
+  if(win&&m>bestM){bestM=m}
+  $('#h-best').textContent=bestM>0?fmt(bestM,1)+' кг':'ще немає';
+  $('#h-c4').className='ro '+(win?'good':'bad');$('#h-s4').textContent=win?'Завдання виконано!':'Умови не виконано';
+  let t;
+  if(win)t='Умови виконано. Тепер спробуй підняти ще важчий вантаж: зменш радіус барабана й додай напругу.';
+  else if(s.stalled)t='Вантаж надто важкий для цього двигуна, і він зупинився. Зменш радіус барабана: менший барабан дає більшу силу. Струм при цьому найбільший (U/R), і двигун перегрівається.';
+  else if(!okI)t='Забагато струму: двигун сильно навантажений. Зменш масу вантажу або радіус барабана.';
+  else t='Підйом надто повільний. Збільш напругу або радіус барабана. Але більший барабан збільшує навантаження на двигун.';
+  $('#h-note').innerHTML='<b>Підказка.</b> '+t;
+  const dr=12+r*500;hRx=230+dr;hWw=26+16*Math.sqrt(m);
+  $('#h-drum').setAttribute('r',dr.toFixed(1));
+  const sp=document.querySelector('#h-spin line');sp.setAttribute('x2',(230+dr).toFixed(1));
+  $('#h-w').setAttribute('width',hWw.toFixed(1));$('#h-w').setAttribute('x',(hRx-hWw/2).toFixed(1));
+  $('#h-rope').setAttribute('x1',hRx.toFixed(1));$('#h-rope').setAttribute('x2',hRx.toFixed(1));
+  $('#h-wt').setAttribute('x',hRx.toFixed(1));$('#h-wt').textContent=fmt(m,1)+' кг';
+  if(reduce)hOff=hLift?70:0;
+  placeH()}
+function placeH(){
+  const wy=hLift?250-hOff:250;
+  $('#h-rope').setAttribute('y2',wy);$('#h-w').setAttribute('y',wy);$('#h-wt').setAttribute('y',wy+22);
+  $('#h-spin').setAttribute('transform','rotate('+hAng.toFixed(1)+' 230 52)')}
+['h-m','h-r','h-U'].forEach(id=>$('#'+id).addEventListener('input',updH));
+
+/* Спільна анімація: ручка генератора та підйомник */
+let t0=performance.now();
+function loopV(now){
+  const dt=Math.min(0.05,(now-t0)/1000);t0=now;
+  if(!reduce){
+    gAng=(gAng+gRpm/2500*540*dt)%360;$('#g-rot').setAttribute('transform','rotate('+gAng.toFixed(1)+' 90 110)');
+    if(hLift){hOff=(hOff+hv*80*dt)%130;hAng=(hAng+Math.min(hv,3)*180*dt)%360;placeH()}}
+  requestAnimationFrame(loopV)}
+
+function redraw(){drawC();drawL()}
+updG();updL();updH();textC();drawC();requestAnimationFrame(loopV);
+let rt;const later=()=>{clearTimeout(rt);rt=setTimeout(redraw,100)};
+if(window.ResizeObserver){const ro=new ResizeObserver(later);['c-plot','l-plot'].forEach(id=>ro.observe($('#'+id)))}
+if(window.matchMedia){const mq=matchMedia('(prefers-color-scheme: dark)');if(mq.addEventListener)mq.addEventListener('change',redraw)}
+new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(redraw);
+})();
+</script>
+
+</body></html>
